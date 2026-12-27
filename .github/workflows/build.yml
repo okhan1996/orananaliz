@@ -1,0 +1,34 @@
+name: OranAnaliz
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 5 * * *'
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o project.zip -d work
+      - name: Melumati yenile
+        run: |
+          cp data.json work/ 2>/dev/null || true
+          cd work && python3 update.py && cp data.json ..
+          cd .. && git config user.name bot && git config user.email bot@users.noreply.github.com
+          git add data.json && git commit -m update && git push
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 17}
+      - if: github.event_name == 'workflow_dispatch'
+        uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd work
+          sed -i "s#__REPO__#$GITHUB_REPOSITORY#" app/src/main/assets/index.html
+          gradle assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk OranAnaliz.apk
+          gh release create v$GITHUB_RUN_NUMBER OranAnaliz.apk --title OranAnaliz
