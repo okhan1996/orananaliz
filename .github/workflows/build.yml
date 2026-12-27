@@ -10,7 +10,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o project.zip -d work
+      - name: ZIP ac
+        run: |
+          ls -l
+          for f in *.zip; do
+            if unzip -l "$f" | grep -q ' update.py$'; then unzip -o "$f" -d work; fi
+          done
+          test -f work/update.py || { echo "DUZGUN ZIP YOXDUR"; exit 1; }
       - name: Melumati yenile
         run: |
           cp data.json work/ 2>/dev/null || true
